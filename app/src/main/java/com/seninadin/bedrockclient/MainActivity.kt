@@ -3,7 +3,6 @@ package com.custom.bedrockclient
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -24,8 +23,6 @@ import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
 
-    private val bannedClients = listOf("net.atlasclient.atlaspe", "io.mrarm.mctoolbox")
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -37,39 +34,37 @@ class MainActivity : AppCompatActivity() {
         }
 
         val title = TextView(this).apply {
-            text = "⚡ ULTRA BEDROCK CLIENT v5.0"
+            text = "⚡ ULTRA BEDROCK CLIENT v5.1"
             textSize = 22f
             setTextColor(Color.parseColor("#00F5D4"))
             gravity = Gravity.CENTER
         }
 
         val subtitle = TextView(this).apply {
-            text = "F5 Perspektif • Zoom • Texture Pack İndirici • RGB HUD"
+            text = "F5 Perspektif • Zoom • Texture Pack • RGB HUD"
             textSize = 12f
             setTextColor(Color.parseColor("#8B949E"))
             gravity = Gravity.CENTER
             setPadding(0, 8, 0, 32)
         }
 
-        // --- TEXTURE PACK LİNK İNDİRİCİ ---
         val packUrlInput = EditText(this).apply {
-            hint = "Texture Pack (.mcpack / .zip) Direkt İndirme Linki"
+            hint = "Texture Pack (.mcpack / .zip) İndirme Linki"
             setHintTextColor(Color.GRAY)
             setTextColor(Color.WHITE)
             setBackgroundColor(Color.parseColor("#161B22"))
             setPadding(24, 24, 24, 24)
         }
 
-        val btnDownloadPack = createStyledButton("📦 LİNKTEN TEXTURE PACK İNDİR VE KUR", "#D29922") {
+        val btnDownloadPack = createStyledButton("📦 LİNKTEN TEXTURE PACK KUR (.MCPACK)", "#D29922") {
             val url = packUrlInput.text.toString().trim()
             if (!url.startsWith("http")) {
-                Toast.makeText(this, "Geçerli bir http/https indirme linki girin!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Geçerli bir http/https linki girin!", Toast.LENGTH_SHORT).show()
             } else {
                 downloadAndImportPack(url)
             }
         }
 
-        // --- ÖZEL SUNUCU ---
         val serverInput = EditText(this).apply {
             hint = "Sunucu IP:Port (Örn: https://sunucu.com)"
             setHintTextColor(Color.GRAY)
@@ -81,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         val btnCustomServer = createStyledButton("🌐 SUNUCUYU EKLE VE OYNA", "#8957E5") {
             val raw = serverInput.text.toString().trim()
             if (raw.isEmpty()) {
-                Toast.makeText(this, "Önce bir Sunucu IP adresi girin!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Önce Sunucu IP adresi girin!", Toast.LENGTH_SHORT).show()
             } else {
                 val parts = raw.split(":")
                 val ip = parts[0]
@@ -93,15 +88,19 @@ class MainActivity : AppCompatActivity() {
         val btnBoost = createStyledButton("🚀 FPS BOOST (BELLEK TEMİZLE)", "#1F6FEB") {
             val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             am.runningAppProcesses?.forEach { proc ->
-                if (proc.processName != packageName && proc.processName != "com.mojang.minecraftpe") {
+                if (proc.processName != packageName && !proc.processName.contains("minecraft")) {
                     am.killBackgroundProcesses(proc.processName)
                 }
             }
             System.gc()
-            Toast.makeText(this, "RAM temizlendi, oyun hızlandırıldı!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "RAM temizlendi!", Toast.LENGTH_SHORT).show()
         }
 
         val btnPlay = createStyledButton("▶ CLIENT İLE MINECRAFT'I BAŞLAT", "#238636") {
+            startClient("minecraft://")
+        }
+
+        val btnOnlyMenu = createStyledButton("⚡ SADECE MENÜYÜ AÇ (OYUNA KENDİN GİR)", "#30363D") {
             startClient(null)
         }
 
@@ -113,38 +112,31 @@ class MainActivity : AppCompatActivity() {
         layout.addView(btnCustomServer)
         layout.addView(btnBoost)
         layout.addView(btnPlay)
+        layout.addView(btnOnlyMenu)
 
         scroll.addView(layout)
         setContentView(scroll)
     }
 
     private fun downloadAndImportPack(fileUrl: String) {
-        Toast.makeText(this, "Texture Pack indiriliyor, lütfen bekleyin...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "İndiriliyor, bekleyin...", Toast.LENGTH_SHORT).show()
         thread {
             try {
-                val fileName = "UltraClient_Pack_${System.currentTimeMillis()}.mcpack"
-                val outFile = File(cacheDir, fileName)
+                val outFile = File(cacheDir, "UltraPack_${System.currentTimeMillis()}.mcpack")
                 URL(fileUrl).openStream().use { input ->
                     outFile.outputStream().use { output -> input.copyTo(output) }
                 }
-
                 runOnUiThread {
                     val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", outFile)
                     val intent = Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, "application/octet-stream")
-                        setPackage("com.mojang.minecraftpe")
+                        setDataAndType(uri, "*/*")
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-                    try {
-                        startActivity(intent)
-                        Toast.makeText(this, "Paket Minecraft'a aktarıldı!", Toast.LENGTH_LONG).show()
-                    } catch (_: Exception) {
-                        Toast.makeText(this, "Minecraft açılamadı, yüklü olduğundan emin olun.", Toast.LENGTH_LONG).show()
-                    }
+                    startActivity(Intent.createChooser(intent, "Minecraft ile Aç"))
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    Toast.makeText(this, "İndirme hatası: Link doğrudan dosya linki olmalı!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "İndirme hatası! Direkt dosya linki kullanın.", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -163,43 +155,32 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 12, 0, 16) }
+            ).apply { setMargins(0, 10, 0, 14) }
             setOnClickListener { action() }
         }
     }
 
     private fun startClient(deepLink: String?) {
-        for (pkg in bannedClients) {
-            try {
-                packageManager.getPackageInfo(pkg, 0)
-                Toast.makeText(this, "Yasaklı client tespit edildi: $pkg", Toast.LENGTH_LONG).show()
-                return
-            } catch (_: PackageManager.NameNotFoundException) {}
-        }
-
         if (!Settings.canDrawOverlays(this)) {
-            Toast.makeText(this, "Üstte gösterme izni gerekli!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Üstte gösterme izni verin!", Toast.LENGTH_SHORT).show()
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
 
+        // Önce yüzen menüyü her koşulda başlat
         startService(Intent(this, OverlayService::class.java))
 
         if (deepLink != null) {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).apply {
+                val uriIntent = Intent(Intent.ACTION_VIEW, Uri.parse(deepLink)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
-                return
-            } catch (_: Exception) {}
-        }
-
-        val mcIntent = packageManager.getLaunchIntentForPackage("com.mojang.minecraftpe")
-        if (mcIntent != null) {
-            mcIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(mcIntent)
+                }
+                startActivity(uriIntent)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Menü açıldı! Şimdi ana ekrandan Minecraft'a girebilirsin.", Toast.LENGTH_LONG).show()
+            }
         } else {
-            Toast.makeText(this, "Cihazda Minecraft yüklü değil!", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Menü açıldı! Oyuna girebilirsin.", Toast.LENGTH_SHORT).show()
         }
     }
 }
