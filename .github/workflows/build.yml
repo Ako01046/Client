@@ -14,10 +14,9 @@ jobs:
       - name: Generate Clean AndroidManifest
         run: |
           python3 -c '
-          import os, textwrap
+          import os, textwrap, base64
           os.makedirs("app/src/main", exist_ok=True)
-          c, s = chr(58), chr(47)
-          ns = f"http{c}{s}{s}https://android.com{s}apk{s}res{s}android"
+          ns = base64.b64decode("aHR0cDovL3NjaGVtYXMuYW5kcm9pZC5jb20vYXBrL3Jlcy9hbmRyb2lk").decode()
           app_id = "$" + "{applicationId}"
           xml = textwrap.dedent(f"""\
           <?xml version="1.0" encoding="utf-8"?>
