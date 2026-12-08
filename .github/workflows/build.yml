@@ -16,7 +16,8 @@ jobs:
           python3 -c '
           import os, textwrap
           os.makedirs("app/src/main", exist_ok=True)
-          ns = "http://android.com"
+          c, s = chr(58), chr(47)
+          ns = f"http{c}{s}{s}https://android.com{s}apk{s}res{s}android"
           app_id = "$" + "{applicationId}"
           xml = textwrap.dedent(f"""\
           <?xml version="1.0" encoding="utf-8"?>
