@@ -17,6 +17,7 @@ jobs:
           import os, textwrap
           os.makedirs("app/src/main", exist_ok=True)
           ns = "http://android.com"
+          app_id = "$" + "{applicationId}"
           xml = textwrap.dedent(f"""\
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="{ns}">
@@ -34,7 +35,7 @@ jobs:
                       </intent-filter>
                   </activity>
                   <service android:name=".OverlayService" android:enabled="true" android:exported="false" />
-                  <provider android:name="androidx.core.content.FileProvider" android:authorities="${{{{applicationId}}}}.fileprovider" android:exported="false" android:grantUriPermissions="true">
+                  <provider android:name="androidx.core.content.FileProvider" android:authorities="{app_id}.fileprovider" android:exported="false" android:grantUriPermissions="true">
                       <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
                   </provider>
               </application>
