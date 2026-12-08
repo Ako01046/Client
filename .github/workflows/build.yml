@@ -1,64 +1,28 @@
-name: Build Ultra Bedrock Client APK
-on: [push]
+name: Android CI
 
-permissions:
-  contents: write
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout Code
+      - name: Kodu İndir (Checkout)
         uses: actions/checkout@v4
 
-      - name: Generate Clean AndroidManifest
-        run: |
-          python3 -c '
-          import os
-          os.makedirs("app/src/main", exist_ok=True)
-          ns = "http://schemas.android." + "com/apk/res/android"
-          xml = f"""<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="{ns}">
-              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
-              <queries>
-                  <package android:name="com.mojang.minecraftpe" />
-              </queries>
-              <application android:allowBackup="true" android:label="Ultra Client v5" android:usesCleartextTraffic="true" android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-                  <service android:name=".OverlayService" android:enabled="true" android:exported="false" />
-                  <provider android:name="androidx.core.content.FileProvider" android:authorities="${{applicationId}}.fileprovider" android:exported="false" android:grantUriPermissions="true">
-                      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
-                  </provider>
-              </application>
-          </manifest>"""
-          with open("app/src/main/AndroidManifest.xml", "w") as f:
-              f.write(xml)
-          '
-
-      - name: Set up JDK 17
+      - name: JDK 17 Kurulumu
         uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: gradle
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.5'
+      - name: Gradlew Çalıştırma İzni Ver
+        run: chmod +x ./gradlew
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload Direct APK to Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v5.0-latest
-          name: Ultra Bedrock Client v5.0 (Direkt APK)
-          files: app/build/outputs/apk/debug/app-debug.apk
+      - name: Debug APK Oluştur
+        run: ./gradlew assembleDebug
